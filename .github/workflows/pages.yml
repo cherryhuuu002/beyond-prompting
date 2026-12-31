@@ -1,0 +1,36 @@
+name: Deploy Beyond Prompting
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/configure-pages@v5
+      - name: Restore original HTML
+        run: |
+          mkdir -p dist
+          cat index.html.part01 index.html.part02 index.html.part03 index.html.part04 > dist/index.html
+          echo "1684eb1948373c98fd7ad415d9847ada5cc909264e2a80414b1c8ee4598eabb0  dist/index.html" | sha256sum -c -
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: dist
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy
+        id: deployment
+        uses: actions/deploy-pages@v4
